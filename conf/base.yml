@@ -14,3 +14,8 @@ ml:
   history_window_days: 30
   train_end: "2015-08-31"
   valid_end: "2015-10-31"
+
+holidays:
+  api_url: https://date.nager.at/api/v3/PublicHolidays
+  country: US
+  max_retries: 5
