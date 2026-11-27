@@ -138,3 +138,89 @@ def run_airline(spark, p):
         .mode("overwrite")
         .saveAsTable(f"{p.catalog}.gold.dim_airline")
     )
+
+
+
+def build_dim_airport(airports, flights):
+    """Construye la dimension aeropuerto con una fila por codigo."""
+
+    # Aeropuertos de la tabla de referencia
+    reference = (
+        airports
+        .where(
+            F.col("airport_code").isNotNull()
+            & (F.trim(F.col("airport_code")) != "")
+        )
+        .select(
+            F.col("airport_code").alias("airport_key"),
+            "airport_name",
+            "city",
+            "state",
+            "country",
+            "latitude",
+            "longitude",
+            "has_coordinates"
+        )
+        .withColumn("is_reference", F.lit(True))
+    )
+
+    # Codigos de aeropuertos utilizados en los vuelos
+    flight_airports = (
+        flights
+        .select(
+            F.explode(
+                F.array("origin_airport", "destination_airport")
+            ).alias("airport_key")
+        )
+        .where(
+            F.col("airport_key").isNotNull()
+            & (F.trim(F.col("airport_key")) != "")
+        )
+        .distinct()
+    )
+
+    # Aeropuertos que no aparecen en la referencia
+    missing = flight_airports.join(
+        reference.select("airport_key"),
+        on="airport_key",
+        how="left_anti"
+    )
+
+    # Registro especial para codigos desconocidos
+    unknown = airports.sparkSession.createDataFrame(
+        [("__UNKNOWN__",)],
+        ["airport_key"]
+    )
+
+    missing = missing.unionByName(unknown).distinct()
+
+    # Completar atributos desconocidos
+    missing = (
+        missing
+        .withColumn("airport_name", F.lit(None).cast("string"))
+        .withColumn("city", F.lit(None).cast("string"))
+        .withColumn("state", F.lit(None).cast("string"))
+        .withColumn("country", F.lit(None).cast("string"))
+        .withColumn("latitude", F.lit(None).cast("double"))
+        .withColumn("longitude", F.lit(None).cast("double"))
+        .withColumn("has_coordinates", F.lit(False))
+        .withColumn("is_reference", F.lit(False))
+    )
+
+    return reference.unionByName(missing)
+
+
+def run_airport(spark, p):
+    """Lee Silver y publica la dimension aeropuerto en Gold."""
+
+    airports = spark.table(f"{p.catalog}.silver.airports")
+    flights = spark.table(f"{p.catalog}.silver.flights")
+
+    dim_airport = build_dim_airport(airports, flights)
+
+    (
+        dim_airport.write
+        .format("delta")
+        .mode("overwrite")
+        .saveAsTable(f"{p.catalog}.gold.dim_airport")
+    )
