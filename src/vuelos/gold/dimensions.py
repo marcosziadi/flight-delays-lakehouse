@@ -113,3 +113,28 @@ def run_date(spark, p):
         )
         .saveAsTable(f"{p.catalog}.gold.dim_date")
     )
+
+
+
+def build_dim_airline(airlines):
+    """Construye la dimension aerolinea con una fila por aerolinea."""
+
+    return airlines.select(
+        F.col("airline_code").alias("airline_key"),
+        F.col("airline_name")
+    )
+
+
+def run_airline(spark, p):
+    """Lee Silver y publica la dimension aerolinea en Gold."""
+
+    airlines = spark.table(f"{p.catalog}.silver.airlines")
+
+    dim_airline = build_dim_airline(airlines)
+
+    (
+        dim_airline.write
+        .format("delta")
+        .mode("overwrite")
+        .saveAsTable(f"{p.catalog}.gold.dim_airline")
+    )
