@@ -1,5 +1,8 @@
 """Documentacion de Gold en Unity Catalog: comentarios y permisos."""
 
+def _d(desc, origen, disp="Antes de la salida programada"):
+    return f"{desc} Origen: {origen}. Disponibilidad: {disp}."
+
 TABLES = {
     "dim_date": (
         "Dimension temporal con una fila por fecha. Contiene atributos de calendario, fines de semana y feriados federales de Estados Unidos. Su clave es date_key, con formato yyyyMMdd.",
@@ -107,6 +110,51 @@ TABLES = {
             "start_date": "Inicio del rango de fechas del lote.",
             "end_date": "Fin del rango de fechas del lote.",
             "checked_at": "Instante de ejecucion del control.",
+        },
+    ),
+    "ml_flight_delay_training": (
+        "Tabla de entrenamiento para predecir si un vuelo llega con 15 minutos o mas de retraso. Una fila por vuelo completado con clima en el origen. Solo contiene informacion disponible antes de la salida programada.",
+        {
+            "flight_id": _d("Identificador del vuelo.", "silver.flights"),
+            "flight_date": _d("Fecha del vuelo.", "silver.flights"),
+            "split": _d("Particion temporal: train, validation o test.", "calculada con cortes de conf/base.yml"),
+            "target_arrival_delayed_15": _d("Variable objetivo: 1 si la llegada se retrasa 15 minutos o mas, 0 si no.", "silver.flights (arrival_delay_min)", "Posterior al vuelo; es solo la etiqueta, no una predictora"),
+            "month": _d("Mes del vuelo.", "silver.flights"),
+            "day_of_week": _d("Dia de la semana, 1 (lunes) a 7 (domingo).", "silver.flights"),
+            "is_weekend": _d("Verdadero si es sabado o domingo.", "calculada"),
+            "is_holiday": _d("Verdadero si es feriado federal de EE.UU.", "silver.holidays (Nager.Date)"),
+            "departure_hour": _d("Hora local de la salida programada.", "silver.flights"),
+            "airline_code": _d("Codigo de la aerolinea.", "silver.flights"),
+            "origin_airport": _d("Aeropuerto de origen.", "silver.flights"),
+            "destination_airport": _d("Aeropuerto de destino.", "silver.flights"),
+            "distance_miles": _d("Distancia de la ruta en millas.", "silver.flights"),
+            "scheduled_time_min": _d("Duracion programada en minutos.", "silver.flights"),
+            "scheduled_departure_min": _d("Salida programada, minutos desde medianoche.", "silver.flights"),
+            "scheduled_arrival_min": _d("Llegada programada, minutos desde medianoche.", "silver.flights"),
+            "temperature_2m": _d("Temperatura a 2 m (grados C) en el origen en la hora de salida.", "silver.weather_hourly (Open-Meteo, ERA5)", "Antes de la salida bajo el supuesto de pronostico perfecto"),
+            "precipitation": _d("Precipitacion de la hora previa (mm) en el origen.", "silver.weather_hourly (Open-Meteo, ERA5)", "Antes de la salida bajo el supuesto de pronostico perfecto"),
+            "snowfall": _d("Nevada de la hora previa (cm) en el origen.", "silver.weather_hourly (Open-Meteo, ERA5)", "Antes de la salida bajo el supuesto de pronostico perfecto"),
+            "wind_speed_10m": _d("Velocidad del viento a 10 m (km/h) en el origen.", "silver.weather_hourly (Open-Meteo, ERA5)", "Antes de la salida bajo el supuesto de pronostico perfecto"),
+            "wind_gusts_10m": _d("Rafagas a 10 m (km/h) en el origen.", "silver.weather_hourly (Open-Meteo, ERA5)", "Antes de la salida bajo el supuesto de pronostico perfecto"),
+            "cloud_cover": _d("Nubosidad (%) en el origen.", "silver.weather_hourly (Open-Meteo, ERA5)", "Antes de la salida bajo el supuesto de pronostico perfecto"),
+            "origin_flights_30d": _d("Vuelos completados desde el origen en los 30 dias previos.", "calculada desde silver.flights", "Dias anteriores al vuelo"),
+            "origin_delay_rate_30d": _d("Proporcion de esos vuelos con retraso de llegada de 15 min o mas; nulo sin historial.", "calculada desde silver.flights", "Dias anteriores al vuelo"),
+            "airline_flights_30d": _d("Vuelos completados de la aerolinea en los 30 dias previos.", "calculada desde silver.flights", "Dias anteriores al vuelo"),
+            "airline_delay_rate_30d": _d("Tasa de retraso de la aerolinea en los 30 dias previos; nulo sin historial.", "calculada desde silver.flights", "Dias anteriores al vuelo"),
+            "route_flights_30d": _d("Vuelos completados de la ruta en los 30 dias previos.", "calculada desde silver.flights", "Dias anteriores al vuelo"),
+            "route_delay_rate_30d": _d("Tasa de retraso de la ruta en los 30 dias previos; nulo sin historial.", "calculada desde silver.flights", "Dias anteriores al vuelo"),
+        },
+    ),
+    "ml_row_accounting": (
+        "Registro de filas de Gold B por lote: cuantas entran, cuantas se excluyen y por que, hasta la tabla de entrenamiento final.",
+        {
+            "batch_id": "Identificador del lote.",
+            "start_date": "Inicio del rango procesado.",
+            "end_date": "Fin del rango procesado.",
+            "step_order": "Orden del paso en la cascada.",
+            "step": "Descripcion del paso.",
+            "rows": "Cantidad de filas del paso.",
+            "note": "Motivo de la exclusion.",
         },
     ),
 }
