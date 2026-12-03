@@ -224,3 +224,9 @@ def run_airport(spark, p):
         .mode("overwrite")
         .saveAsTable(f"{p.catalog}.gold.dim_airport")
     )
+
+def run(spark, p):
+    """Publica las tres dimensiones independientes de Gold."""
+    run_date(spark, p)
+    run_airline(spark, p)
+    run_airport(spark, p)
