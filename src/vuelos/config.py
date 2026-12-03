@@ -29,7 +29,7 @@ def load_conf(env: str) -> dict:
 def get_params(dbutils) -> Params:
     defaults = {"catalog": "tp_vuelos_dev", "start_date": "2015-01-01", "end_date": "2015-01-31",
                 "batch_id": f"manual-{int(time.time())}", "env": "dev",
-                "raw_path": "/Volumes/tp_vuelos_dev/bronze/raw", "catedra_principal": ""}
+                "raw_path": "/Volumes/tp_vuelos/bronze/raw", "catedra_principal": ""}
     vals = {}
     for k, d in defaults.items():
         dbutils.widgets.text(k, d)          # el Job pisa estos valores con sus parámetros
