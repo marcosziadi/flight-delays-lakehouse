@@ -32,3 +32,23 @@ def test_cancelado_conserva_nulos(spark):
     df = spark.createDataFrame([_row(CANCELLED="1")], ", ".join(f"{c} string" for c in COLS))
     r = transform_flights(df).first()
     assert r.is_cancelled is True and r.arrival_delay_min is None
+
+def _df(spark, *rows):
+    return spark.createDataFrame(list(rows), ", ".join(f"{c} string" for c in COLS))
+
+
+def test_codigos_en_mayuscula_y_fecha(spark):
+    r = transform_flights(_df(spark, _row(AIRLINE=" aa ", ORIGIN_AIRPORT="jfk", MONTH="3", DAY="7"))).first()
+    assert r.airline_code == "AA" and r.origin_airport == "JFK"
+    assert str(r.flight_date) == "2015-03-07"
+
+
+def test_salida_programada_local(spark):
+    out = transform_flights(_df(spark, _row(SCHEDULED_DEPARTURE="5"))).selectExpr(
+        "date_format(scheduled_departure_local, 'yyyy-MM-dd HH:mm') AS t").first()
+    assert out.t == "2015-01-01 00:05"
+
+
+def test_flight_id_estable_y_distinto_entre_vuelos(spark):
+    ids = [r.flight_id for r in transform_flights(_df(spark, _row(), _row(), _row(FLIGHT_NUMBER="11"))).collect()]
+    assert ids[0] == ids[1] and ids[0] != ids[2]
