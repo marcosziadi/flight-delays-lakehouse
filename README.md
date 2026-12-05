@@ -120,6 +120,22 @@ Todas las etapas se pueden reejecutar sin duplicar datos: las tablas particionad
 - **`ml_row_accounting`** explica cuántos vuelos entraron y por qué se excluyó el resto, y un control crítico verifica que la cuenta cierre.
 - El diccionario de datos está en los comentarios de columna de Unity Catalog, aplicados por `04-gold_docs`.
 
+## Modelo base (opcional)
+
+`notebooks/ml/01-ml_train_baseline` entrena un `HistGradientBoostingClassifier` (scikit-learn)
+para predecir si un vuelo llega con 15 minutos o más de retraso. Usa la partición `train` de
+`gold.ml_flight_delay_training` y registra parámetros, métricas y modelo en MLflow
+(experimento `/Shared/tp_vuelos_delay_baseline`). Se ejecuta a mano, separado del Job de datos.
+Se omite `destination_airport` por su alta cardinalidad.
+
+| Partición | ROC-AUC | PR-AUC | Tasa de retrasos |
+|---|---|---|---|
+| Validación | 0,666 | 0,236 | 13,3 % |
+| Test | 0,675 | 0,334 | 18,3 % |
+
+La PR-AUC es ~1,8 veces la tasa base en ambas particiones. Es un baseline: no se ajustó
+ni se comparó contra otros modelos.
+
 ## Resultados de la corrida final (año 2015, `tp_vuelos`)
 
 | Tabla | Filas |
@@ -135,7 +151,7 @@ Duración total de la corrida: 32 minutos con 15 de 15 tareas exitosas. Casi tod
 - El clima se descarga solo para los 50 aeropuertos con más salidas. Cerca del 26 % de los vuelos sale de otros aeropuertos y no tiene clima: se conservan en `fact_flights` (control `vuelos_sin_clima`, de severidad *warning*) pero quedan fuera de la tabla de ML.
 - Algunos aeropuertos de la fuente vienen con códigos numéricos en lugar de IATA (octubre a diciembre); se conservan y tienen su registro en `dim_airport`.
 - La tabla de ML supone un pronóstico perfecto en la hora de salida programada.
-- No se entrena un modelo: el proyecto llega hasta el dataset listo para entrenar.
+- El modelo es un baseline de referencia, sin ajuste de hiperparámetros ni integración al Job.
 
 ## Ejecución local y tests
 
